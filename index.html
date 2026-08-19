@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness & Kalorien Rechner Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: #0f172a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 20px; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { font-size: 2.2rem; font-weight: 700; background: linear-gradient(135deg, #3b82f6, #10b981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+        header p { color: var(--text-muted); font-size: 1rem; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+        .card { background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 24px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+        .card h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--card-border); background-color: var(--input-bg); color: var(--text-main); font-size: 1rem; outline: none; transition: border-color 0.2s; }
+        .form-group input:focus { border-color: var(--accent-blue); }
+
+        .scenarios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .scenario-card { background: linear-gradient(145deg, #1e293b, #182232); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; position: relative; overflow: hidden; }
+        .scenario-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; }
+        .scenario-1::before { background: var(--accent-blue); }
+        .scenario-2::before { background: var(--accent-green); }
+
+        .scenario-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--text-main); }
+        .metrics-list { display: flex; flex-direction: column; gap: 12px; }
+        .metric-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(255,255,255,0.05); font-size: 0.9rem; }
+        .metric-item:last-child { border-bottom: none; }
+        .metric-label { color: var(--text-muted); }
+        .metric-value { font-weight: 600; }
+
+        .highlight-box { background-color: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 10px; padding: 12px; margin-top: 15px; text-align: center; }
+        .highlight-box.green { background-color: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
+        .highlight-value { font-size: 1.6rem; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+        .highlight-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+
+        .timeline-card { margin-top: 20px; background-color: var(--card-bg); border-radius: 16px; padding: 20px; border: 1px solid var(--card-border); }
+        .timeline-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center; margin-top: 15px; }
+        .time-box { background-color: var(--input-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--card-border); }
+        .time-box .num { font-size: 1.5rem; font-weight: 700; color: var(--accent-amber); }
+        .time-box .unit { font-size: 0.8rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Kalorien & Fitness Dashboard</h1>
+        <p>Berechnung von BMR, TDEE, Kalorienzielen und Abnahmedauer</p>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- Eingabe Formular -->
+        <div class="card">
+            <h2>⚙️ Ihre Parameter</h2>
+            <div class="form-group"><label for="weight">Gewicht (kg)</label><input type="number" id="weight" value="95" step="0.5"></div>
+            <div class="form-group"><label for="height">Größe (cm)</label><input type="number" id="height" value="179"></div>
+            <div class="form-group"><label for="age">Alter (Jahre)</label><input type="number" id="age" value="34"></div>
+            <div class="form-group"><label for="deficit">Geplantes Defizit (kcal)</label><input type="number" id="deficit" value="400"></div>
+            <div class="form-group"><label for="targetLoss">Gewichtsverlust Ziel (kg)</label><input type="number" id="targetLoss" value="8"></div>
+        </div>
+
+        <!-- Ergebnisse -->
+        <div>
+            <div class="scenarios-grid">
+                <!-- Szenario 1 -->
+                <div class="scenario-card scenario-1">
+                    <div class="scenario-title">🏋️‍♂️ Szenario 1: 10K Schritte + Sport</div>
+                    <div class="metrics-list">
+                        <div class="metric-item"><span class="metric-label">Aktivitätsfaktor (PAL)</span><span class="metric-value">1.7</span></div>
+                        <div class="metric-item"><span class="metric-label">Grundumsatz (BMR)</span><span class="metric-value" id="bmr-1">1903.8 kcal</span></div>
+                        <div class="metric-item"><span class="metric-label">Gesamtumsatz (TDEE)</span><span class="metric-value" id="tdee-1">3236.4 kcal</span></div>
+                        <div class="metric-item"><span class="metric-label">Schritte Verbrauch</span><span class="metric-value">500 kcal</span></div>
+                    </div>
+                    <div class="highlight-box">
+                        <div class="highlight-label">Tägliches Kalorienziel</div>
+                        <div class="highlight-value" id="target-1" style="color: #60a5fa;">2836.4 kcal</div>
+                    </div>
+                </div>
+
+                <!-- Szenario 2 -->
+                <div class="scenario-card scenario-2">
+                    <div class="scenario-title">🚶‍♂️ Szenario 2: 10K Schritte (ohne Sport)</div>
+                    <div class="metrics-list">
+                        <div class="metric-item"><span class="metric-label">Aktivitätsfaktor (PAL)</span><span class="metric-value">1.5</span></div>
+                        <div class="metric-item"><span class="metric-label">Grundumsatz (BMR)</span><span class="metric-value" id="bmr-2">1903.8 kcal</span></div>
+                        <div class="metric-item"><span class="metric-label">Gesamtumsatz (TDEE)</span><span class="metric-value" id="tdee-2">2855.6 kcal</span></div>
+                        <div class="metric-item"><span class="metric-label">Schritte Verbrauch</span><span class="metric-value">500 kcal</span></div>
+                    </div>
+                    <div class="highlight-box green">
+                        <div class="highlight-label">Tägliches Kalorienziel</div>
+                        <div class="highlight-value" id="target-2" style="color: #34d399;">2455.6 kcal</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ziel-Timeline -->
+            <div class="timeline-card">
+                <h2 style="border:none; margin-bottom:10px;">🎯 Prognose bis zum Zielgewicht (<span id="target-weight-display">87</span> kg)</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Bei einem täglichen Defizit von <strong><span id="eff-deficit-display">400</span> kcal</strong> (Gesamtdefizit: <span id="total-deficit-display">56.000</span> kcal).
+                </p>
+                <div class="timeline-grid">
+                    <div class="time-box"><div class="num" id="days-val">140</div><div class="unit">Tage</div></div>
+                    <div class="time-box"><div class="num" id="weeks-val">20.0</div><div class="unit">Wochen</div></div>
+                    <div class="time-box"><div class="num" id="months-val">4.7</div><div class="unit">Monate</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const weight = parseFloat(document.getElementById('weight').value) || 0;
+        const height = parseFloat(document.getElementById('height').value) || 0;
+        const age = parseFloat(document.getElementById('age').value) || 0;
+        const deficit = parseFloat(document.getElementById('deficit').value) || 0;
+        const targetLoss = parseFloat(document.getElementById('targetLoss').value) || 0;
+
+        // Mifflin-St Jeor Formel (berechnet Exakt BMR ~1903.8 bei 95kg/179cm/34J)
+        let bmr = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+
+        const tdee1 = bmr * 1.7;
+        const target1 = tdee1 - deficit;
+
+        const tdee2 = bmr * 1.5;
+        const target2 = tdee2 - deficit;
+
+        const totalDeficit = targetLoss * 7000;
+        const days = deficit > 0 ? (totalDeficit / deficit) : 0;
+
+        document.getElementById('bmr-1').innerText = bmr.toFixed(1) + ' kcal';
+        document.getElementById('tdee-1').innerText = tdee1.toFixed(1) + ' kcal';
+        document.getElementById('target-1').innerText = target1.toFixed(1) + ' kcal';
+
+        document.getElementById('bmr-2').innerText = bmr.toFixed(1) + ' kcal';
+        document.getElementById('tdee-2').innerText = tdee2.toFixed(1) + ' kcal';
+        document.getElementById('target-2').innerText = target2.toFixed(1) + ' kcal';
+
+        document.getElementById('target-weight-display').innerText = (weight - targetLoss).toFixed(1);
+        document.getElementById('eff-deficit-display').innerText = deficit.toFixed(0);
+        document.getElementById('total-deficit-display').innerText = totalDeficit.toLocaleString('de-DE');
+
+        document.getElementById('days-val').innerText = days.toFixed(0);
+        document.getElementById('weeks-val').innerText = (days / 7).toFixed(1);
+        document.getElementById('months-val').innerText = (days / 30).toFixed(1);
+    }
+
+    document.querySelectorAll('input').forEach(input => input.addEventListener('input', calculate));
+    calculate();
+</script>
+
+</body>
+</html>
